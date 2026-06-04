@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zaika — Artisan Recipe Collection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    :root {
+      --glass-bg: rgba(255,255,255,0.10);
+      --glass-border: rgba(255,255,255,0.22);
+      --glass-shadow: 0 8px 40px rgba(0,0,0,0.18);
+      --glass-hover: rgba(255,255,255,0.18);
+      --accent: #e8b86d;
+      --accent2: #c5745a;
+      --text-light: rgba(255,255,255,0.92);
+      --text-muted: rgba(255,255,255,0.62);
+      --radius: 20px;
+      --radius-sm: 12px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #0d1117;
+      color: var(--text-light);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(139,90,43,0.45) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 70% at 80% 90%, rgba(90,43,100,0.40) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 70% 20%, rgba(43,80,120,0.30) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 50% at 30% 80%, rgba(170,80,50,0.25) 0%, transparent 55%);
+      background-color: #0d1117;
+      z-index: -1;
+      animation: bgShift 14s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift {
+      0%   { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(30deg); }
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(36px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 200;
+      padding: 0 5%;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(13,17,23,0.55);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+    }
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav-links { list-style: none; display: flex; gap: 2.2rem; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 500;
+      transition: color 0.25s;
+      cursor: pointer;
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-cta {
+      background: linear-gradient(135deg, var(--accent), var(--accent2)) !important;
+      color: #fff !important;
+      padding: 0.45rem 1.2rem;
+      border-radius: 50px;
+      font-weight: 500 !important;
+    }
+    .nav-cta:hover { opacity: 0.88; }
+    .nav-right { display: flex; align-items: center; gap: 1.2rem; }
+    .nav-search-btn {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 50px;
+      color: var(--text-muted);
+      padding: 0.38rem 1rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 0.4rem;
+      transition: border-color 0.25s, color 0.25s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .nav-search-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; background: none; border: none; padding: 0; }
+    .hamburger span { width: 24px; height: 2px; background: var(--text-light); border-radius: 2px; transition: all 0.3s; display: block; }
+    .hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+    /* ── SEARCH OVERLAY ── */
+    .search-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13,17,23,0.88);
+      backdrop-filter: blur(24px);
+      z-index: 500;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 130px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .search-overlay.active { opacity: 1; pointer-events: all; }
+    .search-box {
+      width: 100%;
+      max-width: 640px;
+      padding: 0 2rem;
+    }
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 50px;
+      padding: 1rem 3.5rem 1rem 1.8rem;
+      color: var(--text-light);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.1rem;
+      outline: none;
+      transition: border-color 0.25s;
+    }
+    .search-input-wrap input:focus { border-color: var(--accent); }
+    .search-input-wrap input::placeholder { color: rgba(255,255,255,0.3); }
+    .search-clear {
+      position: absolute;
+      right: 1.2rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .search-results {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 0.9rem 1.2rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .search-result-item:hover { background: rgba(255,255,255,0.1); }
+    .search-result-item img { width: 52px; height: 40px; object-fit: cover; border-radius: 8px; }
+    .search-result-item .sri-title { font-size: 0.92rem; font-weight: 500; }
+    .search-result-item .sri-cat { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem; }
+    .search-no-results { text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 2rem 0; }
+    .search-hints { margin-top: 1.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .search-hint {
+      padding: 0.35rem 0.9rem;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 50px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      background: none;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .search-hint:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── HERO ── */
+    #home {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 5% 80px;
+      position: relative;
+    }
+    .hero-inner { max-width: 780px; }
+    .hero-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid rgba(232,184,109,0.4);
+      padding: 0.35rem 1rem;
+      border-radius: 50px;
+      margin-bottom: 1.8rem;
+      animation: fadeDown 0.8s ease both;
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3.2rem, 8vw, 6.2rem);
+      font-weight: 300;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin-bottom: 1.4rem;
+      animation: fadeDown 0.9s 0.1s ease both;
+    }
+    .hero-title em { font-style: italic; color: var(--accent); }
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      font-weight: 300;
+      line-height: 1.7;
+      max-width: 520px;
+      margin: 0 auto 2.8rem;
+      animation: fadeDown 1s 0.2s ease both;
+    }
+    .hero-btns {
+      display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+      animation: fadeDown 1.1s 0.3s ease both;
+    }
+    .btn-primary {
+      padding: 0.85rem 2.2rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border-radius: 50px;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      transition: transform 0.25s, box-shadow 0.25s;
+      box-shadow: 0 6px 24px rgba(232,184,109,0.3);
+      cursor: pointer; border: none; font-family: 'DM Sans', sans-serif;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(232,184,109,0.45); }
+    .btn-outline {
+      padding: 0.85rem 2.2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      color: var(--text-light);
+      border-radius: 50px;
+      text-decoration: none;
+      font-weight: 400;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      transition: background 0.25s, transform 0.25s;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-outline:hover { background: var(--glass-hover); transform: translateY(-2px); }
+    .hero-stats {
+      display: flex; gap: 3rem; justify-content: center;
+      margin-top: 4rem;
+      animation: fadeDown 1.2s 0.4s ease both;
+    }
+    .stat-item { text-align: center; }
+    .stat-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.6rem; font-weight: 600;
+      color: var(--accent); line-height: 1;
+    }
+    .stat-label { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.3rem; }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTIONS ── */
+    section { padding: 100px 5%; }
+    .section-label { font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.6rem; }
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 300; line-height: 1.15; margin-bottom: 1rem;
+    }
+    .section-title em { font-style: italic; color: var(--accent); }
+    .section-desc { color: var(--text-muted); font-size: 0.95rem; line-height: 1.75; max-width: 520px; }
+    .section-head { max-width: 1200px; margin: 0 auto 3.5rem; }
+    .section-head.center { text-align: center; }
+    .section-head.center .section-desc { margin: 0 auto; }
+
+    /* ── CATEGORIES ── */
+    #categories { padding-top: 0; }
+    .categories-grid {
+      max-width: 1200px; margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+    }
+    .cat-card {
+      border-radius: var(--radius);
+      padding: 2rem 1rem;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text-light);
+      transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .cat-card:hover { background: var(--glass-hover); transform: translateY(-4px); }
+    .cat-card.active {
+      background: rgba(232,184,109,0.15);
+      border-color: rgba(232,184,109,0.4);
+      transform: translateY(-4px);
+    }
+    .cat-icon { font-size: 2.5rem; display: block; margin-bottom: 0.8rem; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3)); }
+    .cat-name { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; }
+    .cat-count { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* ── RECIPES ── */
+    .recipes-section-head {
+      max-width: 1200px; margin: 0 auto 2rem;
+      display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    }
+    .active-filter-tag {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(232,184,109,0.15);
+      border: 1px solid rgba(232,184,109,0.4);
+      border-radius: 50px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.78rem;
+      color: var(--accent);
+    }
+    .active-filter-tag button {
+      background: none; border: none; color: var(--accent); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0;
+    }
+    .recipes-grid {
+      max-width: 1200px; margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.6rem;
+    }
+    .recipe-card {
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: transform 0.35s, box-shadow 0.35s;
+      cursor: pointer;
+      position: relative;
+    }
+    .recipe-card:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+    .recipe-img { width: 100%; height: 220px; object-fit: cover; display: block; transition: transform 0.5s; }
+    .recipe-card:hover .recipe-img { transform: scale(1.05); }
+    .recipe-img-wrap { overflow: hidden; position: relative; }
+    .recipe-badge {
+      position: absolute; top: 14px; left: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 0.3rem 0.75rem; border-radius: 50px; font-weight: 500;
+    }
+    .recipe-save-btn {
+      position: absolute; top: 12px; right: 12px;
+      background: rgba(13,17,23,0.6);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 50%;
+      width: 34px; height: 34px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; cursor: pointer;
+      transition: background 0.25s, transform 0.25s;
+      backdrop-filter: blur(8px);
+    }
+    .recipe-save-btn:hover { background: rgba(232,184,109,0.25); transform: scale(1.1); }
+    .recipe-save-btn.saved { background: rgba(232,184,109,0.3); border-color: var(--accent); }
+    .recipe-body { padding: 1.4rem 1.5rem 1.6rem; }
+    .recipe-meta { display: flex; gap: 1rem; margin-bottom: 0.75rem; font-size: 0.72rem; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .recipe-meta span { display: flex; align-items: center; gap: 0.3rem; }
+    .recipe-title { font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; font-weight: 400; line-height: 1.3; margin-bottom: 0.6rem; }
+    .recipe-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 1.2rem; }
+    .recipe-footer { display: flex; align-items: center; justify-content: space-between; }
+    .recipe-author { display: flex; align-items: center; gap: 0.6rem; font-size: 0.78rem; color: var(--text-muted); }
+    .author-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 600; color: #fff;
+    }
+    .recipe-stars { color: var(--accent); font-size: 0.78rem; letter-spacing: 0.05em; cursor: pointer; }
+    .recipe-view-btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.78rem; color: var(--accent);
+      background: none; border: none; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; padding: 0;
+      transition: gap 0.2s;
+    }
+    .recipe-view-btn:hover { gap: 0.7rem; }
+    .no-results {
+      grid-column: 1 / -1;
+      text-align: center; color: var(--text-muted);
+      padding: 4rem 0;
+      font-size: 1.1rem;
+    }
+    .no-results span { display: block; font-size: 3rem; margin-bottom: 0.8rem; }
+
+    /* ── RECIPE MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(16px);
+      z-index: 400;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.35s;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: rgba(18,22,30,0.95);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 24px;
+      width: 100%; max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: translateY(30px) scale(0.97);
+      transition: transform 0.35s;
+      position: relative;
+    }
+    .modal-overlay.active .modal-box { transform: translateY(0) scale(1); }
+    .modal-close {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; justify-content: flex-end;
+      padding: 1rem 1.2rem 0;
+    }
+    .modal-close button {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      color: var(--text-light); font-size: 1.1rem;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .modal-close button:hover { background: rgba(255,255,255,0.16); }
+    .modal-img { width: 100%; height: 300px; object-fit: cover; }
+    .modal-body { padding: 2rem 2.5rem 2.5rem; }
+    .modal-tag { font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.5rem; }
+    .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 400; margin-bottom: 0.6rem; }
+    .modal-desc { color: var(--text-muted); font-size: 0.9rem; line-height: 1.75; margin-bottom: 1.8rem; }
+    .modal-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; margin-bottom: 2rem; }
+    .modal-stat { border-radius: var(--radius-sm); padding: 0.9rem; text-align: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+    .modal-stat .msv { font-size: 1.1rem; font-weight: 500; color: var(--accent); }
+    .modal-stat .msk { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.2rem; }
+    .modal-col-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 2.5rem; }
+    .modal-section-title { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 400; color: var(--accent); margin-bottom: 0.9rem; }
+    .modal-ingredient-list { list-style: none; }
+    .modal-ingredient-list li {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.5rem 0;
+      font-size: 0.85rem; color: var(--text-muted);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .modal-ingredient-list li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .modal-steps { list-style: none; }
+    .modal-steps li { display: flex; gap: 1rem; margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; }
+    .modal-step-num {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 600; color: #fff; margin-top: 0.1rem;
+    }
+    .modal-actions { display: flex; gap: 0.8rem; margin-top: 2rem; flex-wrap: wrap; }
+    .modal-action-btn {
+      flex: 1; min-width: 130px;
+      padding: 0.75rem 1.4rem;
+      border-radius: 50px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.83rem; font-weight: 500;
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      color: var(--text-light);
+      transition: background 0.25s, transform 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .modal-action-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+    .modal-action-btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-color: transparent; color: #fff;
+    }
+    .modal-action-btn.primary:hover { opacity: 0.9; }
+
+    /* ── RECIPE DETAIL ── */
+    #recipe-detail { background: transparent; }
+    .detail-wrap { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+    .detail-img-block { position: relative; }
+    .detail-img { width: 100%; border-radius: var(--radius); object-fit: cover; height: 520px; display: block; }
+    .detail-img-label {
+      position: absolute; bottom: 20px; left: 20px;
+      font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.1rem;
+      color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.4);
+      padding: 0.4rem 0.9rem; border-radius: 8px; backdrop-filter: blur(8px);
+    }
+    .detail-quick-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; margin-bottom: 2rem; }
+    .qs-item { border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
+    .qs-icon { font-size: 1.4rem; display: block; margin-bottom: 0.3rem; }
+    .qs-val { font-size: 1.1rem; font-weight: 500; color: var(--accent); }
+    .qs-key { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.15rem; }
+    .ingredients-section h3, .instructions-section h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 1rem; color: var(--accent); }
+    .ingredient-list { list-style: none; margin-bottom: 2rem; }
+    .ingredient-list li {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.55rem 0; font-size: 0.88rem; color: var(--text-muted);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      transition: color 0.2s; cursor: pointer;
+    }
+    .ingredient-list li:hover { color: var(--text-light); }
+    .ingredient-list li.checked { text-decoration: line-through; opacity: 0.5; }
+    .ingredient-list li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; transition: background 0.2s; }
+    .ingredient-list li.checked::before { background: #4caf88; }
+    .instructions-list { list-style: none; }
+    .instructions-list li { display: flex; gap: 1.2rem; margin-bottom: 1.2rem; font-size: 0.88rem; color: var(--text-muted); line-height: 1.7; cursor: pointer; transition: color 0.2s; }
+    .instructions-list li:hover { color: var(--text-light); }
+    .instructions-list li.step-done { color: rgba(255,255,255,0.3); }
+    .instructions-list li.step-done .step-num { background: #4caf88; }
+    .step-num {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 600; color: #fff; margin-top: 0.15rem;
+      transition: background 0.3s;
+    }
+    .detail-btn-row { display: flex; gap: 0.8rem; margin-top: 1.5rem; flex-wrap: wrap; }
+
+    /* ── ABOUT ── */
+    #about { padding: 100px 5%; }
+    .about-wrap { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; }
+    .about-img-stack { position: relative; height: 480px; }
+    .about-img-main { width: 80%; height: 380px; object-fit: cover; border-radius: var(--radius); position: absolute; top: 0; left: 0; }
+    .about-img-accent { width: 55%; height: 240px; object-fit: cover; border-radius: var(--radius); position: absolute; bottom: 0; right: 0; border: 4px solid rgba(255,255,255,0.08); }
+    .about-chip { position: absolute; top: 40%; right: 5%; border-radius: var(--radius-sm); padding: 1rem 1.4rem; text-align: center; }
+    .about-chip .chip-num { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 600; color: var(--accent); line-height: 1; }
+    .about-chip .chip-txt { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+    .about-values { margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+    .value-item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius-sm); }
+    .value-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .value-title { font-weight: 500; font-size: 0.9rem; margin-bottom: 0.2rem; }
+    .value-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── CONTACT ── */
+    #contact { padding: 100px 5%; }
+    .contact-wrap { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.3fr; gap: 4rem; align-items: start; }
+    .contact-info { padding-top: 0.5rem; }
+    .contact-item { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.2rem; font-size: 0.88rem; color: var(--text-muted); cursor: pointer; transition: color 0.2s; }
+    .contact-item:hover { color: var(--text-light); }
+    .contact-icon { width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(135deg,rgba(232,184,109,0.2),rgba(197,116,90,0.2)); border: 1px solid rgba(232,184,109,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .contact-form { border-radius: var(--radius); padding: 2.4rem 2.2rem; }
+    .form-group { margin-bottom: 1.3rem; }
+    .form-group label { display: block; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.55rem; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: var(--radius-sm); padding: 0.8rem 1.1rem;
+      color: var(--text-light); font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem; outline: none; transition: border-color 0.25s, background 0.25s;
+    }
+    .form-group input::placeholder, .form-group textarea::placeholder { color: rgba(255,255,255,0.28); }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: rgba(232,184,109,0.5); background: rgba(255,255,255,0.09); }
+    .form-group input.error, .form-group textarea.error, .form-group select.error { border-color: rgba(220,70,70,0.6); }
+    .form-error-msg { font-size: 0.72rem; color: #e07070; margin-top: 0.3rem; display: none; }
+    .form-error-msg.show { display: block; }
+    .form-group select option { background: #1a1f2e; color: var(--text-light); }
+    .form-group textarea { resize: vertical; min-height: 120px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .btn-submit {
+      width: 100%; padding: 0.9rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 50px; color: #fff;
+      font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+      font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      cursor: pointer; transition: opacity 0.25s, transform 0.25s;
+      box-shadow: 0 6px 24px rgba(232,184,109,0.3);
+    }
+    .btn-submit:hover { opacity: 0.9; transform: translateY(-2px); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* ── NEWSLETTER ── */
+    .newsletter-banner {
+      max-width: 1200px; margin: 0 auto 80px;
+      border-radius: var(--radius); padding: 3.5rem 4rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap;
+      background: linear-gradient(135deg,rgba(232,184,109,0.18),rgba(197,116,90,0.15));
+      border: 1px solid rgba(232,184,109,0.3); backdrop-filter: blur(20px);
+    }
+    .nl-text h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 400; margin-bottom: 0.4rem; }
+    .nl-text p { color: var(--text-muted); font-size: 0.88rem; }
+    .nl-form { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center; }
+    .nl-form input {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 50px; padding: 0.75rem 1.5rem;
+      color: var(--text-light); font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem; outline: none; width: 260px; transition: border-color 0.25s;
+    }
+    .nl-form input:focus { border-color: var(--accent); }
+    .nl-form input::placeholder { color: rgba(255,255,255,0.4); }
+    .nl-success { font-size: 0.88rem; color: #4cdf9a; display: none; align-items: center; gap: 0.5rem; }
+    .nl-success.show { display: flex; }
+
+    /* ── TOAST ── */
+    .toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 600; display: flex; flex-direction: column; gap: 0.7rem; }
+    .toast {
+      padding: 0.85rem 1.4rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      background: rgba(18,22,30,0.96);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(20px);
+      color: var(--text-light);
+      display: flex; align-items: center; gap: 0.7rem;
+      transform: translateX(120%);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      max-width: 320px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .toast.show { transform: translateX(0); }
+    .toast.success { border-color: rgba(76,207,154,0.4); }
+    .toast.error   { border-color: rgba(220,80,80,0.4); }
+    .toast-icon { font-size: 1.1rem; }
+
+    /* ── BACK TO TOP ── */
+    .back-to-top {
+      position: fixed; bottom: 2rem; left: 2rem; z-index: 300;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; color: #fff; font-size: 1.2rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transform: translateY(20px);
+      transition: opacity 0.3s, transform 0.3s;
+      box-shadow: 0 4px 18px rgba(232,184,109,0.4);
+    }
+    .back-to-top.visible { opacity: 1; transform: translateY(0); }
+    .back-to-top:hover { transform: translateY(-3px); }
+
+    /* ── FOOTER ── */
+    footer { padding: 60px 5% 30px; border-top: 1px solid rgba(255,255,255,0.07); }
+    .footer-top {
+      max-width: 1200px; margin: 0 auto;
+      display: grid; grid-template-columns: 1.8fr 1fr 1fr 1fr;
+      gap: 3rem; margin-bottom: 3rem;
+    }
+    .footer-brand .nav-logo { display: block; margin-bottom: 1rem; }
+    .footer-brand p { font-size: 0.83rem; color: var(--text-muted); line-height: 1.7; max-width: 250px; }
+    .footer-socials { display: flex; gap: 0.7rem; margin-top: 1.4rem; }
+    .social-btn {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; text-decoration: none;
+      transition: background 0.25s, transform 0.25s; cursor: pointer;
+    }
+    .social-btn:hover { background: rgba(232,184,109,0.2); transform: translateY(-2px); }
+    .footer-col h4 { font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.1rem; }
+    .footer-col ul { list-style: none; }
+    .footer-col ul li { margin-bottom: 0.65rem; }
+    .footer-col ul li a {
+      text-decoration: none; color: var(--text-muted); font-size: 0.83rem;
+      transition: color 0.2s; cursor: pointer;
+    }
+    .footer-col ul li a:hover { color: var(--text-light); }
+    .footer-bottom {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 1.6rem; border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.75rem; color: rgba(255,255,255,0.3); flex-wrap: wrap; gap: 0.5rem;
+    }
+
+    /* ── MODAL MOBILE ── */
+    @media (max-width: 700px) {
+      .modal-col-grid { grid-template-columns: 1fr; }
+      .modal-body { padding: 1.5rem 1.5rem 2rem; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .detail-wrap, .about-wrap, .contact-wrap { grid-template-columns: 1fr; gap: 2.5rem; }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+      .about-img-stack { height: 320px; }
+      .about-img-main { width: 75%; height: 260px; }
+      .about-img-accent { width: 50%; height: 180px; }
+      .detail-img { height: 340px; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .nav-search-btn span { display: none; }
+      .hamburger { display: flex; }
+      .hero-stats { gap: 1.5rem; }
+      .newsletter-banner { padding: 2rem; }
+      .footer-top { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile nav open */
+    .nav-links.mobile-open {
+      display: flex !important;
+      flex-direction: column;
+      position: absolute;
+      top: 70px; left: 0; right: 0;
+      background: rgba(13,17,23,0.97);
+      backdrop-filter: blur(20px);
+      padding: 1.5rem 5%;
+      gap: 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      z-index: 199;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ TOAST CONTAINER ══ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ══ BACK TO TOP ══ -->
+<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">↑</button>
+
+<!-- ══ SEARCH OVERLAY ══ -->
+<div class="search-overlay" id="searchOverlay">
+  <div class="search-box">
+    <div class="search-input-wrap">
+      <input type="text" id="searchInput" placeholder="Search recipes, cuisines, ingredients…" oninput="handleSearch(this.value)" />
+      <button class="search-clear" onclick="closeSearch()">✕</button>
+    </div>
+    <div class="search-hints" id="searchHints">
+      <button class="search-hint" onclick="doSearch('pasta')">🍝 Pasta</button>
+      <button class="search-hint" onclick="doSearch('chicken')">🍗 Chicken</button>
+      <button class="search-hint" onclick="doSearch('dessert')">🎂 Dessert</button>
+      <button class="search-hint" onclick="doSearch('soup')">🍜 Soup</button>
+      <button class="search-hint" onclick="doSearch('curry')">🥘 Curry</button>
+      <button class="search-hint" onclick="doSearch('vegan')">🥗 Vegan</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- ══ RECIPE MODAL ══ -->
+<div class="modal-overlay" id="recipeModal">
+  <div class="modal-box">
+    <div class="modal-close"><button onclick="closeModal()">✕</button></div>
+    <img id="modalImg" src="" alt="" class="modal-img" />
+    <div class="modal-body">
+      <p class="modal-tag" id="modalTag"></p>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="modal-stats">
+        <div class="modal-stat"><div class="msv" id="modalTime"></div><div class="msk">Time</div></div>
+        <div class="modal-stat"><div class="msv" id="modalServ"></div><div class="msk">Servings</div></div>
+        <div class="modal-stat"><div class="msv" id="modalDiff"></div><div class="msk">Difficulty</div></div>
+      </div>
+      <div class="modal-col-grid">
+        <div>
+          <p class="modal-section-title">🥬 Ingredients</p>
+          <ul class="modal-ingredient-list" id="modalIngredients"></ul>
+        </div>
+        <div>
+          <p class="modal-section-title">👨‍🍳 Instructions</p>
+          <ol class="modal-steps" id="modalSteps"></ol>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-action-btn" id="modalSaveBtn" onclick="modalToggleSave()">🔖 Save Recipe</button>
+        <button class="modal-action-btn" onclick="modalPrint()">🖨️ Print Recipe</button>
+        <button class="modal-action-btn" onclick="modalShare()">🔗 Share</button>
+        <button class="modal-action-btn primary" onclick="closeModal()">✓ Got It!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <a class="nav-logo" onclick="scrollTo({top:0,behavior:'smooth'})">Zaika</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a onclick="navTo('home')">Home</a></li>
+    <li><a onclick="navTo('featured')">Recipes</a></li>
+    <li><a onclick="navTo('recipe-detail')">Chef's Pick</a></li>
+    <li><a onclick="navTo('about')">About</a></li>
+    <li><a onclick="navTo('contact')" class="nav-cta">Contact</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="nav-search-btn" onclick="openSearch()">🔍 <span>Search</span></button>
+    <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section id="home">
+  <div class="hero-inner">
+    <span class="hero-tag">✦ Curated for the Curious Cook</span>
+    <h1 class="hero-title">Where Every <em>Recipe</em><br>Tells a Story</h1>
+    <p class="hero-sub">Explore hand-crafted recipes from world cuisines — from weeknight comfort food to weekend culinary adventures. Fresh ingredients, bold flavors.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="navTo('featured')">Explore Recipes →</button>
+      <button class="btn-outline" onclick="navTo('about')">Our Story</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item"><div class="stat-num" id="countRecipes">0</div><div class="stat-label">Recipes</div></div>
+      <div class="stat-item"><div class="stat-num" id="countCuisines">0</div><div class="stat-label">Cuisines</div></div>
+      <div class="stat-item"><div class="stat-num" id="countRating">0</div><div class="stat-label">Avg Rating</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CATEGORIES ══ -->
+<section id="categories">
+  <div class="section-head center reveal">
+    <p class="section-label">Browse by Type</p>
+    <h2 class="section-title">Find Your <em>Favourite</em> Category</h2>
+  </div>
+  <div class="categories-grid">
+    <div class="cat-card glass reveal" onclick="filterCategory('Pasta')"><span class="cat-icon">🍝</span><div class="cat-name">Pasta</div><div class="cat-count">48 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Salads')"><span class="cat-icon">🥗</span><div class="cat-name">Salads</div><div class="cat-count">62 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Soups')"><span class="cat-icon">🍜</span><div class="cat-name">Soups</div><div class="cat-count">35 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Grills')"><span class="cat-icon">🥩</span><div class="cat-name">Grills</div><div class="cat-count">54 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Desserts')"><span class="cat-icon">🎂</span><div class="cat-name">Desserts</div><div class="cat-count">91 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Curries')"><span class="cat-icon">🥘</span><div class="cat-name">Curries</div><div class="cat-count">43 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Asian')"><span class="cat-icon">🍱</span><div class="cat-name">Asian</div><div class="cat-count">77 recipes</div></div>
+    <div class="cat-card glass reveal" onclick="filterCategory('Bakery')"><span class="cat-icon">🥐</span><div class="cat-name">Bakery</div><div class="cat-count">39 recipes</div></div>
+  </div>
+</section>
+
+<!-- ══ FEATURED RECIPES ══ -->
+<section id="featured">
+  <div class="recipes-section-head reveal">
+    <div>
+      <p class="section-label">Hand-Picked</p>
+      <h2 class="section-title">Featured <em>Recipes</em></h2>
+    </div>
+    <div id="activeFilterWrap" style="display:none;">
+      <div class="active-filter-tag">
+        Showing: <span id="activeFilterName"></span>
+        <button onclick="clearFilter()" title="Clear filter">✕</button>
+      </div>
+    </div>
+  </div>
+  <div class="recipes-grid" id="recipesGrid"></div>
+</section>
+
+<!-- ══ RECIPE DETAIL ══ -->
+<section id="recipe-detail">
+  <div class="section-head reveal">
+    <p class="section-label">Chef's Spotlight</p>
+    <h2 class="section-title">Recipe <em>Deep Dive</em></h2>
+    <p class="section-desc">Full ingredients and step-by-step instructions for our most-loved dish this month. Click each ingredient or step to track your progress.</p>
+  </div>
+  <div class="detail-wrap">
+    <div class="detail-img-block reveal">
+      <img src="https://images.unsplash.com/photo-1519984388953-d2406bc725e1?w=800&auto=format&fit=crop" alt="Thai Green Curry" class="detail-img glass" />
+      <span class="detail-img-label">Thai Green Curry</span>
+    </div>
+    <div class="reveal">
+      <p class="section-label">Recipe of the Month</p>
+      <h2 class="section-title">Authentic Thai<br><em>Green Curry</em></h2>
+      <p class="section-desc" style="margin-bottom:1.8rem;">Aromatic lemongrass, creamy coconut milk, and fresh Thai basil unite in this bright, herbaceous curry. Pairs beautifully with jasmine rice.</p>
+      <div class="detail-quick-stats">
+        <div class="qs-item glass"><span class="qs-icon">⏱</span><div class="qs-val">40 min</div><div class="qs-key">Total Time</div></div>
+        <div class="qs-item glass"><span class="qs-icon">👤</span><div class="qs-val">4</div><div class="qs-key">Servings</div></div>
+        <div class="qs-item glass"><span class="qs-icon">🔥</span><div class="qs-val">Medium</div><div class="qs-key">Difficulty</div></div>
+      </div>
+      <div class="ingredients-section">
+        <h3>🥬 Ingredients <small style="font-size:0.65rem;color:var(--text-muted);font-family:'DM Sans',sans-serif;">(tap to check off)</small></h3>
+        <ul class="ingredient-list" id="detailIngredients">
+          <li onclick="toggleIngredient(this)">400 ml coconut milk (full fat)</li>
+          <li onclick="toggleIngredient(this)">500 g chicken thigh, sliced</li>
+          <li onclick="toggleIngredient(this)">3 tbsp green curry paste</li>
+          <li onclick="toggleIngredient(this)">1 stalk lemongrass, bruised</li>
+          <li onclick="toggleIngredient(this)">4 kaffir lime leaves</li>
+          <li onclick="toggleIngredient(this)">1 tbsp fish sauce</li>
+          <li onclick="toggleIngredient(this)">1 tsp palm sugar</li>
+          <li onclick="toggleIngredient(this)">1 cup Thai basil leaves</li>
+          <li onclick="toggleIngredient(this)">1 red chilli, sliced</li>
+          <li onclick="toggleIngredient(this)">1 tbsp coconut oil</li>
+        </ul>
+      </div>
+      <div class="instructions-section">
+        <h3>👨‍🍳 Instructions <small style="font-size:0.65rem;color:var(--text-muted);font-family:'DM Sans',sans-serif;">(tap to mark done)</small></h3>
+        <ol class="instructions-list" id="detailSteps">
+          <li onclick="toggleStep(this)"><span class="step-num">1</span> Heat coconut oil in a wok over medium-high heat. Add green curry paste and fry for 2 minutes until fragrant.</li>
+          <li onclick="toggleStep(this)"><span class="step-num">2</span> Pour in half the coconut milk and stir to combine with the paste. Add lemongrass and lime leaves.</li>
+          <li onclick="toggleStep(this)"><span class="step-num">3</span> Add chicken pieces and cook for 8–10 minutes until cooked through, stirring occasionally.</li>
+          <li onclick="toggleStep(this)"><span class="step-num">4</span> Pour in remaining coconut milk, fish sauce, and palm sugar. Simmer for 5 minutes. Taste and adjust seasoning.</li>
+          <li onclick="toggleStep(this)"><span class="step-num">5</span> Remove from heat. Stir in Thai basil. Garnish with red chilli slices. Serve hot with jasmine rice.</li>
+        </ol>
+      </div>
+      <div class="detail-btn-row">
+        <button class="btn-primary" onclick="saveDetailRecipe()">🔖 Save This Recipe</button>
+        <button class="btn-outline" onclick="printDetailRecipe()">🖨️ Print</button>
+        <button class="btn-outline" onclick="shareDetailRecipe()">🔗 Share</button>
+        <button class="btn-outline" onclick="resetDetailProgress()">↺ Reset Progress</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ABOUT ══ -->
+<section id="about">
+  <div class="about-wrap">
+    <div class="about-img-stack reveal">
+      <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=700&auto=format&fit=crop" alt="Chef at work" class="about-img-main glass" />
+      <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500&auto=format&fit=crop" alt="Fine dining" class="about-img-accent glass" />
+      <div class="about-chip glass">
+        <div class="chip-num">12+</div>
+        <div class="chip-txt">Years of<br>Passion</div>
+      </div>
+    </div>
+    <div class="reveal">
+      <p class="section-label">Our Story</p>
+      <h2 class="section-title">Cooked with <em>Love</em>,<br>Shared with the World</h2>
+      <p class="section-desc" style="margin-bottom:1.2rem;">Saveur was born in a small kitchen with a big dream — to make world-class cooking accessible to everyone. We believe great food doesn't need to be complicated, just made with care and the finest ingredients.</p>
+      <p class="section-desc" style="margin-bottom:2rem;">Our team of professional chefs and passionate home cooks test every single recipe multiple times before it earns its place on our platform.</p>
+      <div class="about-values">
+        <div class="value-item glass"><span class="value-icon">🌿</span><div><div class="value-title">Fresh Ingredients Only</div><div class="value-desc">We source seasonal, locally grown produce to ensure every dish is vibrant and full of natural flavour.</div></div></div>
+        <div class="value-item glass"><span class="value-icon">🧪</span><div><div class="value-title">Tested & Perfected</div><div class="value-desc">Every recipe is tested at least 3 times in our test kitchen before being published on the platform.</div></div></div>
+        <div class="value-item glass"><span class="value-icon">🌍</span><div><div class="value-title">Global Cuisines</div><div class="value-desc">From Neapolitan pizza to Japanese ramen — our chefs bring authentic world flavours to your kitchen.</div></div></div>
+      </div>
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <button class="btn-primary" onclick="navTo('contact')">Work With Us →</button>
+        <button class="btn-outline" onclick="navTo('featured')">Browse Recipes</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ NEWSLETTER ══ -->
+<div style="padding: 0 5%;">
+  <div class="newsletter-banner reveal">
+    <div class="nl-text">
+      <h2>Get Weekly Recipe Inspiration</h2>
+      <p>Fresh recipes, cooking tips, and seasonal guides — straight to your inbox every Sunday.</p>
+    </div>
+    <div class="nl-form">
+      <input type="email" id="nlEmail" placeholder="Enter your email address…" onkeydown="if(event.key==='Enter')subscribeNewsletter()" />
+      <button class="btn-primary" onclick="subscribeNewsletter()">Subscribe Free</button>
+      <div class="nl-success" id="nlSuccess">✅ You're subscribed!</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONTACT ══ -->
+<section id="contact">
+  <div class="contact-wrap">
+    <div class="contact-info reveal">
+      <p class="section-label">Get in Touch</p>
+      <h2 class="section-title">We'd Love to <em>Hear</em><br>From You</h2>
+      <p class="section-desc" style="margin-bottom:2rem;">Whether you have a recipe suggestion, partnership enquiry, or just want to say hello — our team is always happy to connect.</p>
+      <div class="contact-item" onclick="copyToClipboard('12 Rue de la Gastronomie, Paris 75001, France')">
+        <div class="contact-icon">📍</div><div>12 Rue de la Gastronomie, Paris 75001, France <span style="font-size:0.7rem;color:var(--accent);margin-left:0.4rem;">(copy)</span></div>
+      </div>
+      <div class="contact-item" onclick="copyToClipboard('hello@saveur.kitchen')">
+        <div class="contact-icon">📧</div><div>hello@saveur.kitchen <span style="font-size:0.7rem;color:var(--accent);margin-left:0.4rem;">(copy)</span></div>
+      </div>
+      <div class="contact-item" onclick="copyToClipboard('+33 1 23 45 67 89')">
+        <div class="contact-icon">📞</div><div>+33 1 23 45 67 89 <span style="font-size:0.7rem;color:var(--accent);margin-left:0.4rem;">(copy)</span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">🕐</div><div>Mon – Fri, 9 am – 6 pm CET</div>
+      </div>
+    </div>
+    <div class="contact-form glass reveal">
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="cfFirstName" placeholder="Marie" />
+          <div class="form-error-msg" id="errFirstName">Please enter your first name.</div>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="cfLastName" placeholder="Dupont" />
+          <div class="form-error-msg" id="errLastName">Please enter your last name.</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="cfEmail" placeholder="marie@example.com" />
+        <div class="form-error-msg" id="errEmail">Please enter a valid email address.</div>
+      </div>
+      <div class="form-group">
+        <label>Subject</label>
+        <select id="cfSubject">
+          <option value="">Select a topic…</option>
+          <option>Recipe Submission</option>
+          <option>Partnership / Collaboration</option>
+          <option>Media Enquiry</option>
+          <option>Technical Support</option>
+          <option>General Question</option>
+        </select>
+        <div class="form-error-msg" id="errSubject">Please select a subject.</div>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea id="cfMessage" placeholder="Tell us what's on your mind…"></textarea>
+        <div class="form-error-msg" id="errMessage">Please write a message (at least 10 characters).</div>
+      </div>
+      <button class="btn-submit" id="btnSubmit" onclick="submitContactForm()">Send Message ✦</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <span class="nav-logo" style="cursor:pointer;" onclick="scrollTo({top:0,behavior:'smooth'})">Saveur</span>
+      <p>A curated collection of world-class recipes, tested with care and shared with love. Cooking is an art — let us help you master it.</p>
+      <div class="footer-socials">
+        <a class="social-btn" onclick="openSocial('instagram')" title="Instagram" aria-label="Instagram">📸</a>
+        <a class="social-btn" onclick="openSocial('pinterest')" title="Pinterest" aria-label="Pinterest">📌</a>
+        <a class="social-btn" onclick="openSocial('youtube')" title="YouTube" aria-label="YouTube">▶️</a>
+        <a class="social-btn" onclick="openSocial('twitter')" title="Twitter / X" aria-label="Twitter">🐦</a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Explore</h4>
+      <ul>
+        <li><a onclick="navTo('featured')">Featured Recipes</a></li>
+        <li><a onclick="navTo('categories')">Categories</a></li>
+        <li><a onclick="navTo('recipe-detail')">Chef's Picks</a></li>
+        <li><a onclick="showComingSoon('Seasonal Menus')">Seasonal Menus</a></li>
+        <li><a onclick="showComingSoon('Video Tutorials')">Video Tutorials</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a onclick="navTo('about')">About Saveur</a></li>
+        <li><a onclick="showComingSoon('Our Chefs')">Our Chefs</a></li>
+        <li><a onclick="showComingSoon('Press & Media')">Press & Media</a></li>
+        <li><a onclick="showComingSoon('Careers')">Careers</a></li>
+        <li><a onclick="navTo('contact')">Contact Us</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a onclick="showModal('Privacy Policy','We collect minimal data to improve your experience. Your data is never sold to third parties. You may request deletion at any time by emailing hello@saveur.kitchen.')">Privacy Policy</a></li>
+        <li><a onclick="showModal('Terms of Service','By using Saveur, you agree to use the content for personal, non-commercial use only. All recipes are the intellectual property of their respective authors.')">Terms of Service</a></li>
+        <li><a onclick="showModal('Cookie Policy','We use essential cookies to keep you logged in and preference cookies to remember your saved recipes. No advertising cookies are used.')">Cookie Policy</a></li>
+        <li><a onclick="showModal('Accessibility','Saveur is committed to WCAG 2.1 AA compliance. If you encounter accessibility issues, please contact hello@saveur.kitchen.')">Accessibility</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 Saveur. All rights reserved.</span>
+    <span>Made with ❤️ for food lovers everywhere</span>
+  </div>
+</footer>
+
+<script>
+// ════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════
+const RECIPES = [
+  {
+    id: 1, title: 'Classic Spaghetti Carbonara', category: 'Pasta',
+    badge: '⭐ Editor\'s Pick', time: '25 min', servings: '2', difficulty: 'Easy',
+    author: 'Marco Conti', initials: 'MC', stars: '★★★★★',
+    img: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=600&auto=format&fit=crop',
+    desc: 'Silky egg-based sauce, crispy guanciale, and a generous dusting of Pecorino Romano — perfection in 25 minutes.',
+    ingredients: ['200g spaghetti','100g guanciale or pancetta','2 large eggs + 1 yolk','50g Pecorino Romano, grated','50g Parmesan, grated','Freshly ground black pepper','Salt for pasta water'],
+    steps: ['Boil pasta in salted water until al dente, reserve 1 cup pasta water.','Fry guanciale in a dry pan over medium heat until crispy. Remove from heat.','Whisk eggs, yolks, and most of the cheese in a bowl. Season generously with pepper.','Drain pasta, add to pan with guanciale off the heat. Quickly add egg mixture, tossing fast.','Add splashes of pasta water to loosen until silky and glossy. Serve immediately with remaining cheese.']
+  },
+  {
+    id: 2, title: 'Creamy Butter Chicken', category: 'Curries',
+    badge: '🌶 Trending', time: '55 min', servings: '4', difficulty: 'Medium',
+    author: 'Ananya Kumar', initials: 'AK', stars: '★★★★★',
+    img: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=600&auto=format&fit=crop',
+    desc: 'Tender chicken in a rich, velvety tomato-cream sauce spiced with garam masala, fenugreek, and cardamom.',
+    ingredients: ['700g chicken thigh, cubed','400g canned tomatoes','200ml heavy cream','2 tbsp butter','1 onion, diced','4 garlic cloves','1 tbsp garam masala','1 tsp fenugreek leaves','1 tsp cardamom','Salt & pepper'],
+    steps: ['Marinate chicken in yoghurt, garam masala, and turmeric for 30 minutes. Grill or pan-sear until golden.','Sauté onion in butter until golden. Add garlic and ginger, cook 2 minutes.','Add tomatoes, cook down for 10 minutes. Blend smooth with a hand blender.','Return chicken to the sauce. Stir in cream, fenugreek, cardamom. Simmer 10 minutes.','Finish with a knob of butter, adjust seasoning. Serve with naan or basmati rice.']
+  },
+  {
+    id: 3, title: 'Chocolate Lava Cake', category: 'Desserts',
+    badge: '🍫 Popular', time: '20 min', servings: '2', difficulty: 'Easy',
+    author: 'Sophie Laurent', initials: 'SL', stars: '★★★★☆',
+    img: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=600&auto=format&fit=crop',
+    desc: 'A warm, gooey centre of molten dark chocolate enveloped in a delicate, fluffy sponge. Served with vanilla ice cream.',
+    ingredients: ['100g dark chocolate (70%)','100g unsalted butter','2 eggs + 2 yolks','100g caster sugar','2 tbsp plain flour','Cocoa powder for dusting','Vanilla ice cream to serve'],
+    steps: ['Preheat oven to 200°C. Butter and dust two ramekins with cocoa powder.','Melt chocolate and butter together in a bowl over simmering water. Cool slightly.','Whisk eggs, yolks, and sugar until pale and thick, about 3 minutes.','Fold in chocolate mixture and flour until just combined. Pour into ramekins.','Bake for exactly 11–12 minutes. The edges should be set, centre still soft. Invert onto plates and serve immediately.']
+  },
+  {
+    id: 4, title: 'Miso Ramen', category: 'Asian',
+    badge: '🍱 Asian', time: '45 min', servings: '2', difficulty: 'Medium',
+    author: 'Kenji Yamada', initials: 'KY', stars: '★★★★★',
+    img: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600&auto=format&fit=crop',
+    desc: 'Rich, umami-packed miso broth with springy noodles, soft-boiled egg, chashu pork, and nori.',
+    ingredients: ['200g ramen noodles','3 tbsp white miso paste','800ml chicken/dashi stock','150g chashu pork','2 soft-boiled eggs','2 sheets nori','2 spring onions','1 tbsp sesame oil','1 tbsp soy sauce','Bamboo shoots'],
+    steps: ['Heat stock in a pot. Whisk in miso paste and soy sauce, do not boil.','Cook ramen noodles separately according to packet, drain well.','Warm chashu pork in a pan for 2 minutes each side.','Divide noodles between bowls, pour over hot miso broth.','Top with chashu, halved soft-boiled egg, nori, bamboo shoots, and spring onion. Drizzle sesame oil.']
+  },
+  {
+    id: 5, title: 'French Onion Soup', category: 'Soups',
+    badge: '🍜 Comfort', time: '60 min', servings: '4', difficulty: 'Medium',
+    author: 'Amélie Durand', initials: 'AD', stars: '★★★★★',
+    img: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&auto=format&fit=crop',
+    desc: 'Deeply caramelised onions, rich beef broth, and a molten gruyère crouton crust — the ultimate winter comfort.',
+    ingredients: ['1 kg yellow onions, sliced','60g unsalted butter','200ml dry white wine','1 litre beef stock','4 baguette slices','150g Gruyère, grated','1 tbsp thyme','1 bay leaf','Salt & pepper'],
+    steps: ['Cook onions in butter over low heat, stirring occasionally, for 40–45 minutes until deeply golden.','Deglaze with white wine, scraping the pan. Add stock, thyme, and bay leaf. Simmer 15 minutes. Season.','Ladle soup into oven-safe bowls. Float a baguette slice on top.','Cover generously with grated Gruyère.','Grill under broiler until cheese is melted, bubbling, and golden-spotted. Serve immediately.']
+  },
+  {
+    id: 6, title: 'Grilled Lemon Herb Chicken', category: 'Grills',
+    badge: '🔥 Grilled', time: '35 min', servings: '4', difficulty: 'Easy',
+    author: 'Carlos Reyes', initials: 'CR', stars: '★★★★☆',
+    img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=600&auto=format&fit=crop',
+    desc: 'Juicy grilled chicken marinated in lemon, garlic, rosemary, and thyme — simple, fragrant, and incredibly satisfying.',
+    ingredients: ['4 chicken breasts','Juice of 2 lemons','4 garlic cloves, minced','2 tbsp olive oil','1 tbsp fresh rosemary','1 tbsp fresh thyme','1 tsp paprika','Salt & black pepper'],
+    steps: ['Combine lemon juice, garlic, olive oil, herbs, and paprika into a marinade.','Score chicken breasts lightly and coat in marinade. Refrigerate at least 20 minutes.','Preheat grill or grill pan to high. Oil the grates lightly.','Grill chicken 6–7 minutes per side until cooked through and nicely charred.','Rest for 5 minutes before slicing. Serve with grilled vegetables and a green salad.']
+  },
+];
+
+let savedRecipes = new Set(JSON.parse(localStorage.getItem('savedRecipes') || '[]'));
+let activeCategory = null;
+let currentModalId = null;
+
+// ════════════════════════════════════════════
+//  RENDER RECIPES
+// ════════════════════════════════════════════
+function renderRecipes(list) {
+  const grid = document.getElementById('recipesGrid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="no-results"><span>🍽️</span>No recipes found for this filter.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(r => `
+    <article class="recipe-card glass" onclick="openRecipeModal(${r.id})">
+      <div class="recipe-img-wrap">
+        <img src="${r.img}" alt="${r.title}" class="recipe-img" loading="lazy" />
+        <span class="recipe-badge">${r.badge}</span>
+        <button class="recipe-save-btn ${savedRecipes.has(r.id)?'saved':''}"
+          onclick="event.stopPropagation();toggleSave(${r.id},this)"
+          title="${savedRecipes.has(r.id)?'Unsave':'Save'} recipe">
+          ${savedRecipes.has(r.id)?'🔖':'🤍'}
+        </button>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-meta">
+          <span>⏱ ${r.time}</span>
+          <span>👤 ${r.servings}</span>
+          <span>🔥 ${r.difficulty}</span>
+        </div>
+        <h3 class="recipe-title">${r.title}</h3>
+        <p class="recipe-desc">${r.desc}</p>
+        <div class="recipe-footer">
+          <div class="recipe-author"><div class="author-avatar">${r.initials}</div><span>${r.author}</span></div>
+          <button class="recipe-view-btn" onclick="event.stopPropagation();openRecipeModal(${r.id})">View Recipe →</button>
+        </div>
+      </div>
+    </article>
+  `).join('');
+}
+
+// ════════════════════════════════════════════
+//  CATEGORY FILTER
+// ════════════════════════════════════════════
+function filterCategory(cat) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-card').forEach(c => {
+    c.classList.toggle('active', c.querySelector('.cat-name').textContent.trim() === cat);
+  });
+  document.getElementById('activeFilterWrap').style.display = 'flex';
+  document.getElementById('activeFilterName').textContent = cat;
+  renderRecipes(RECIPES.filter(r => r.category === cat));
+  navTo('featured');
+  showToast('info', `Showing ${cat} recipes`);
+}
+
+function clearFilter() {
+  activeCategory = null;
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('activeFilterWrap').style.display = 'none';
+  renderRecipes(RECIPES);
+  showToast('info', 'Showing all recipes');
+}
+
+// ════════════════════════════════════════════
+//  SAVE RECIPE
+// ════════════════════════════════════════════
+function toggleSave(id, btn) {
+  if (savedRecipes.has(id)) {
+    savedRecipes.delete(id);
+    btn.innerHTML = '🤍'; btn.classList.remove('saved');
+    btn.title = 'Save recipe';
+    showToast('info', 'Recipe removed from saved');
+  } else {
+    savedRecipes.add(id);
+    btn.innerHTML = '🔖'; btn.classList.add('saved');
+    btn.title = 'Unsave recipe';
+    showToast('success', 'Recipe saved! 🔖');
+  }
+  localStorage.setItem('savedRecipes', JSON.stringify([...savedRecipes]));
+}
+
+// ════════════════════════════════════════════
+//  RECIPE MODAL
+// ════════════════════════════════════════════
+function openRecipeModal(id) {
+  const r = RECIPES.find(x => x.id === id);
+  if (!r) return;
+  currentModalId = id;
+  document.getElementById('modalImg').src = r.img;
+  document.getElementById('modalImg').alt = r.title;
+  document.getElementById('modalTag').textContent = r.category + ' · ' + r.difficulty;
+  document.getElementById('modalTitle').textContent = r.title;
+  document.getElementById('modalDesc').textContent = r.desc;
+  document.getElementById('modalTime').textContent = r.time;
+  document.getElementById('modalServ').textContent = r.servings + ' servings';
+  document.getElementById('modalDiff').textContent = r.difficulty;
+  document.getElementById('modalIngredients').innerHTML = r.ingredients.map(i => `<li>${i}</li>`).join('');
+  document.getElementById('modalSteps').innerHTML = r.steps.map((s,i) => `<li><span class="modal-step-num">${i+1}</span>${s}</li>`).join('');
+  const saveBtn = document.getElementById('modalSaveBtn');
+  saveBtn.innerHTML = savedRecipes.has(id) ? '🔖 Saved!' : '🔖 Save Recipe';
+  document.getElementById('recipeModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('recipeModal').classList.remove('active');
+  document.body.style.overflow = '';
+  currentModalId = null;
+}
+
+function modalToggleSave() {
+  if (!currentModalId) return;
+  const btn = document.getElementById('modalSaveBtn');
+  if (savedRecipes.has(currentModalId)) {
+    savedRecipes.delete(currentModalId);
+    btn.innerHTML = '🔖 Save Recipe';
+    showToast('info', 'Recipe removed from saved');
+  } else {
+    savedRecipes.add(currentModalId);
+    btn.innerHTML = '🔖 Saved!';
+    showToast('success', 'Recipe saved! 🔖');
+  }
+  localStorage.setItem('savedRecipes', JSON.stringify([...savedRecipes]));
+  renderRecipes(activeCategory ? RECIPES.filter(r=>r.category===activeCategory) : RECIPES);
+}
+
+function modalPrint() {
+  const r = RECIPES.find(x => x.id === currentModalId);
+  if (!r) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>${r.title}</title><style>body{font-family:Georgia,serif;max-width:600px;margin:2rem auto;color:#222}h1{font-size:2rem;margin-bottom:0.5rem}h2{font-size:1.2rem;margin:1.5rem 0 0.5rem;color:#8b5a2b}ul,ol{padding-left:1.5rem}li{margin-bottom:0.5rem;line-height:1.6}p{color:#555}</style></head><body><h1>${r.title}</h1><p>⏱ ${r.time} · 👤 ${r.servings} · 🔥 ${r.difficulty}</p><h2>Ingredients</h2><ul>${r.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul><h2>Instructions</h2><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol></body></html>`);
+  w.document.close();
+  w.print();
+}
+
+function modalShare() {
+  const r = RECIPES.find(x => x.id === currentModalId);
+  if (!r) return;
+  if (navigator.share) {
+    navigator.share({ title: r.title, text: r.desc, url: window.location.href }).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(window.location.href).then(()=>showToast('success','Link copied to clipboard!')).catch(()=>showToast('error','Could not copy link'));
+  }
+}
+
+// ════════════════════════════════════════════
+//  DETAIL RECIPE INTERACTIVE
+// ════════════════════════════════════════════
+function toggleIngredient(li) {
+  li.classList.toggle('checked');
+}
+
+function toggleStep(li) {
+  li.classList.toggle('step-done');
+}
+
+function saveDetailRecipe() {
+  showToast('success', 'Thai Green Curry saved to your collection! 🔖');
+}
+
+function printDetailRecipe() {
+  window.print();
+}
+
+function shareDetailRecipe() {
+  if (navigator.share) {
+    navigator.share({ title: 'Authentic Thai Green Curry', text: 'Check out this amazing Thai Green Curry recipe!', url: window.location.href });
+  } else {
+    navigator.clipboard.writeText(window.location.href).then(()=>showToast('success','Link copied to clipboard!'));
+  }
+}
+
+function resetDetailProgress() {
+  document.querySelectorAll('#detailIngredients li').forEach(li => li.classList.remove('checked'));
+  document.querySelectorAll('#detailSteps li').forEach(li => li.classList.remove('step-done'));
+  showToast('info', 'Progress reset ↺');
+}
+
+// ════════════════════════════════════════════
+//  SEARCH
+// ════════════════════════════════════════════
+function openSearch() {
+  document.getElementById('searchOverlay').classList.add('active');
+  document.getElementById('searchInput').focus();
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSearch() {
+  document.getElementById('searchOverlay').classList.remove('active');
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResults').innerHTML = '';
+  document.getElementById('searchHints').style.display = 'flex';
+  document.body.style.overflow = '';
+}
+
+function doSearch(term) {
+  document.getElementById('searchInput').value = term;
+  handleSearch(term);
+}
+
+function handleSearch(q) {
+  const hints = document.getElementById('searchHints');
+  const results = document.getElementById('searchResults');
+  if (!q.trim()) {
+    results.innerHTML = '';
+    hints.style.display = 'flex';
+    return;
+  }
+  hints.style.display = 'none';
+  const lower = q.toLowerCase();
+  const matches = RECIPES.filter(r =>
+    r.title.toLowerCase().includes(lower) ||
+    r.category.toLowerCase().includes(lower) ||
+    r.desc.toLowerCase().includes(lower) ||
+    r.ingredients.some(i => i.toLowerCase().includes(lower))
+  );
+  if (!matches.length) {
+    results.innerHTML = '<div class="search-no-results">🍽️ No recipes found. Try a different keyword.</div>';
+    return;
+  }
+  results.innerHTML = matches.map(r => `
+    <div class="search-result-item glass" onclick="closeSearch();openRecipeModal(${r.id})">
+      <img src="${r.img}" alt="${r.title}" />
+      <div>
+        <div class="sri-title">${r.title}</div>
+        <div class="sri-cat">${r.category} · ${r.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════
+//  NEWSLETTER
+// ════════════════════════════════════════════
+function subscribeNewsletter() {
+  const input = document.getElementById('nlEmail');
+  const success = document.getElementById('nlSuccess');
+  const email = input.value.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    input.style.borderColor = 'rgba(220,80,80,0.6)';
+    showToast('error', 'Please enter a valid email address.');
+    return;
+  }
+  input.style.display = 'none';
+  input.nextElementSibling.style.display = 'none';
+  success.classList.add('show');
+  showToast('success', 'You\'re subscribed! Welcome to Saveur. 🎉');
+}
+
+// ════════════════════════════════════════════
+//  CONTACT FORM
+// ════════════════════════════════════════════
+function submitContactForm() {
+  const fields = [
+    { id: 'cfFirstName', errId: 'errFirstName', check: v => v.trim().length > 0 },
+    { id: 'cfLastName',  errId: 'errLastName',  check: v => v.trim().length > 0 },
+    { id: 'cfEmail',     errId: 'errEmail',     check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
+    { id: 'cfSubject',   errId: 'errSubject',   check: v => v !== '' },
+    { id: 'cfMessage',   errId: 'errMessage',   check: v => v.trim().length >= 10 },
+  ];
+  let valid = true;
+  fields.forEach(f => {
+    const el = document.getElementById(f.id);
+    const err = document.getElementById(f.errId);
+    const ok = f.check(el.value);
+    el.classList.toggle('error', !ok);
+    err.classList.toggle('show', !ok);
+    if (!ok) valid = false;
+  });
+  if (!valid) { showToast('error', 'Please fix the errors above.'); return; }
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  setTimeout(() => {
+    btn.textContent = '✓ Message Sent!';
+    btn.style.background = 'linear-gradient(135deg, #4caf88, #2d7a55)';
+    showToast('success', 'Message sent! We\'ll get back to you soon. 🙌');
+    ['cfFirstName','cfLastName','cfEmail','cfSubject','cfMessage'].forEach(id => {
+      const el = document.getElementById(id);
+      el.value = ''; el.classList.remove('error');
+    });
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = 'Send Message ✦';
+      btn.style.background = '';
+    }, 4000);
+  }, 1200);
+}
+
+// ════════════════════════════════════════════
+//  COPY TO CLIPBOARD
+// ════════════════════════════════════════════
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(()=>showToast('success','Copied: ' + text)).catch(()=>showToast('error','Could not copy'));
+}
+
+// ════════════════════════════════════════════
+//  SOCIAL
+// ════════════════════════════════════════════
+const socialURLs = {
+  instagram: 'https://www.instagram.com/',
+  pinterest: 'https://www.pinterest.com/',
+  youtube: 'https://www.youtube.com/',
+  twitter: 'https://twitter.com/',
+};
+function openSocial(platform) {
+  showToast('info', `Opening ${platform.charAt(0).toUpperCase()+platform.slice(1)}…`);
+  setTimeout(() => window.open(socialURLs[platform], '_blank', 'noopener'), 600);
+}
+
+// ════════════════════════════════════════════
+//  COMING SOON / INFO MODAL
+// ════════════════════════════════════════════
+function showComingSoon(name) {
+  showToast('info', `${name} — coming soon! 🚧`);
+}
+
+function showModal(title, body) {
+  // Reuse recipe modal for info
+  document.getElementById('modalImg').src = 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&auto=format&fit=crop&q=40';
+  document.getElementById('modalTag').textContent = 'Legal';
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent = body;
+  document.getElementById('modalTime').textContent = '—';
+  document.getElementById('modalServ').textContent = '—';
+  document.getElementById('modalDiff').textContent = '—';
+  document.getElementById('modalIngredients').innerHTML = '';
+  document.getElementById('modalSteps').innerHTML = '';
+  document.getElementById('modalSaveBtn').style.display = 'none';
+  document.getElementById('recipeModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+// ════════════════════════════════════════════
+//  NAV HELPERS
+// ════════════════════════════════════════════
+function navTo(id) {
+  closeMobileMenu();
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleMobileMenu() {
+  const links = document.getElementById('navLinks');
+  const hamburger = document.getElementById('hamburger');
+  links.classList.toggle('mobile-open');
+  hamburger.classList.toggle('open');
+}
+
+function closeMobileMenu() {
+  document.getElementById('navLinks').classList.remove('mobile-open');
+  document.getElementById('hamburger').classList.remove('open');
+}
+
+// ════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════
+function showToast(type, message) {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span>${message}`;
+  container.appendChild(toast);
+  requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('show')));
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 400);
+  }, 3500);
+}
+
+// ════════════════════════════════════════════
+//  SCROLL REVEAL
+// ════════════════════════════════════════════
+const revObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const siblings = [...e.target.parentElement.querySelectorAll('.reveal')];
+      e.target.style.transitionDelay = (siblings.indexOf(e.target) * 0.08) + 's';
+      e.target.classList.add('visible');
+      revObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(r => revObserver.observe(r));
+
+// ════════════════════════════════════════════
+//  NAV ACTIVE HIGHLIGHT
+// ════════════════════════════════════════════
+const sections = document.querySelectorAll('section[id]');
+const navAnchors = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 100) current = s.id; });
+  navAnchors.forEach(a => {
+    const href = a.getAttribute('onclick') || '';
+    a.style.color = href.includes(current) && current ? 'var(--accent)' : '';
+  });
+  // Back to top
+  document.getElementById('backToTop').classList.toggle('visible', window.scrollY > 500);
+});
+
+// ════════════════════════════════════════════
+//  CLOSE MODAL ON OVERLAY CLICK / ESC
+// ════════════════════════════════════════════
+document.getElementById('recipeModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+  document.getElementById('modalSaveBtn').style.display = '';
+});
+document.getElementById('searchOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeSearch();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeSearch(); }
+});
+
+// ════════════════════════════════════════════
+//  ANIMATED COUNTERS
+// ════════════════════════════════════════════
+function animateCounter(el, target, suffix='', duration=1800) {
+  let start = null;
+  const step = ts => {
+    if (!start) start = ts;
+    const prog = Math.min((ts - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - prog, 3);
+    const val = typeof target === 'string' ? target : Math.floor(ease * parseFloat(target));
+    el.textContent = val + suffix;
+    if (prog < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const heroObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      animateCounter(document.getElementById('countRecipes'), 840, '+');
+      animateCounter(document.getElementById('countCuisines'), 60, '+');
+      // Rating counts up to 4.9
+      let start = null;
+      const el = document.getElementById('countRating');
+      const step = ts => {
+        if (!start) start = ts;
+        const prog = Math.min((ts-start)/1800,1);
+        el.textContent = (4.9 * (1-Math.pow(1-prog,3))).toFixed(1) + '★';
+        if (prog < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      heroObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+heroObserver.observe(document.getElementById('home'));
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+renderRecipes(RECIPES);
+</script>
+</body>
+</html>
